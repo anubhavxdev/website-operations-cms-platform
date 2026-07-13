@@ -1,0 +1,233 @@
+// This is your Prisma schema file for SQLite
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String?
+  role      String   @default("EDITOR") // ADMIN | EDITOR | VIEWER
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts    Account[]
+  sessions    Session[]
+  activities  Activity[]
+  tasksAssigned WebsiteTask[] @relation("AssignedTo")
+  tasksRequested WebsiteTask[] @relation("RequestedBy")
+  mediaAssets MediaAsset[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Course {
+  id           String    @id @default(cuid())
+  title        String
+  slug         String    @unique
+  description  String
+  content      String?
+  status       String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED | ARCHIVED
+  category     String
+  level        String    @default("Beginner")
+  instructor   String
+  price        Float     @default(0)
+  duration     String?
+  thumbnail    String?
+  featured     Boolean   @default(false)
+  tags         String    @default("") // Comma-separated tags
+  // SEO
+  seoTitle     String?
+  seoDesc      String?
+  seoSlug      String?
+  canonicalUrl String?
+  ogImage      String?
+  publishedAt  DateTime?
+  scheduledAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("courses")
+}
+
+model Blog {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String?
+  content     String
+  status      String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED | ARCHIVED
+  category    String?
+  tags        String    @default("") // Comma-separated tags
+  author      String
+  thumbnail   String?
+  featured    Boolean   @default(false)
+  readTime    Int?
+  // SEO
+  seoTitle    String?
+  seoDesc     String?
+  seoSlug     String?
+  canonicalUrl String?
+  ogImage     String?
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("blogs")
+}
+
+model LandingPage {
+  id             String    @id @default(cuid())
+  title          String
+  slug           String    @unique
+  content        String?
+  status         String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED | ARCHIVED
+  template       String    @default("default")
+  conversionGoal String?
+  // SEO
+  seoTitle       String?
+  seoDesc        String?
+  seoSlug        String?
+  canonicalUrl   String?
+  ogImage        String?
+  publishedAt    DateTime?
+  scheduledAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("landing_pages")
+}
+
+model Webinar {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  description     String
+  status          String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED | ARCHIVED
+  host            String
+  scheduledAt     DateTime?
+  duration        Int?
+  registrationUrl String?
+  thumbnail       String?
+  featured        Boolean   @default(false)
+  tags            String    @default("") // Comma-separated tags
+  // SEO
+  seoTitle        String?
+  seoDesc         String?
+  ogImage         String?
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("webinars")
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  url          String
+  type         String   // IMAGE | VIDEO | PDF | BANNER
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  altText      String?
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("media_assets")
+}
+
+model WebsiteTask {
+  id            String    @id @default(cuid())
+  title         String
+  description   String
+  priority      String    @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  status        String    @default("PENDING") // PENDING | IN_REVIEW | COMPLETED
+  dueDate       DateTime?
+  requestedById String
+  requestedBy   User      @relation("RequestedBy", fields: [requestedById], references: [id])
+  assignedToId  String?
+  assignedTo    User?     @relation("AssignedTo", fields: [assignedToId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("website_tasks")
+}
+
+model SeoIssue {
+  id          String    @id @default(cuid())
+  pageUrl     String
+  pageTitle   String?
+  issueType   String
+  issueDetail String?
+  severity    String    @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  detectedAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+  isResolved  Boolean   @default(false)
+
+  @@map("seo_issues")
+}
+
+model Activity {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  action        String
+  resource      String
+  resourceId    String?
+  resourceTitle String?
+  createdAt     DateTime @default(now())
+
+  @@map("activities")
+}
